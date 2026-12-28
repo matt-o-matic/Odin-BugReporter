@@ -2,6 +2,8 @@
 
 Run one Node.js 24.x process behind an HTTPS reverse proxy. It serves the inbox, API, and widget from the same origin. Keep the database, files, and credentials outside the checkout. Use a working Odin installation with the Bug Reporter module and mail worker. For a demo without Odin, follow the [local quickstart](../README.md#try-it-locally).
 
+For a cloud installation, start with [Azure Virtual Machines](azure.md) or [AWS EC2](aws.md). Each guide links to the [shared Ubuntu installation and migration steps](ubuntu.md). When moving an existing installation, restore its data and key **before starting the service**.
+
 ## 1. Build the application
 
 From the repository root, install development dependencies as well as runtime packages. The build uses Vite and esbuild.

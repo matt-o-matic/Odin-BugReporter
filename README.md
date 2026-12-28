@@ -35,6 +35,8 @@ Press Ctrl+C to stop. Demo data persists in `.local/backend/` and simulated mail
 
 ## Set up your own server
 
+For a new installation or a move from an existing server, follow the [Azure migration guide](deploy/azure.md) or the [AWS migration guide](deploy/aws.md). Both use one Ubuntu VM and a dedicated persistent disk. They cover the data transfer, DNS cutover, verification, and rollback.
+
 Follow the [self-hosting guide](deploy/README.md) to configure HTTPS, storage, and an [Odin application](integrations/odin/README.md#application-registration). The [example environment](backend/.env.example) lists required settings and optional features. The [FaultLine guide](docs/website-bug-reporter/faultline.md#setup) covers forwarding reports to your Hub.
 
 ## Install on a website
