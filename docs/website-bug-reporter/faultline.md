@@ -12,7 +12,7 @@ Bulk and automatic promotion use the project's connected repository and include 
 
 ## Reopened reports
 
-A reporter can reopen their own resolved or closed report from its detail screen, and internal members can reopen any report. **Reopen report** asks what still goes wrong, usually refined reproduction steps, and accepts screenshots and files under the same limits as a new bug. The report's status becomes **Reopened**, which sorts ahead of every other report in the inbox, and its reopen history shows the reason, author, and files. The Closed reports screen's **Reopen** action opens the same dialog.
+The reporter, a current subscriber or an internal project member can reopen a resolved or closed report from its detail screen. **Reopen report** asks what still goes wrong, usually refined reproduction steps, and accepts screenshots and files under the same limits as a new bug. The report's status becomes **Reopened**, which the default date sort prioritizes within each activity group, and its reopen history shows the reason, author, and files. The Closed reports screen's **Reopen** action opens the same dialog.
 
 Reopening sends nothing to FaultLine. When the report is linked to an incident, an internal member chooses one of two actions in the report's FaultLine section while the report is open. Each reopening goes one way only, and the section shows where it went. Both actions assign the report to the member and set it to In progress, as a first send does. Reopening through **Edit report** without a reason changes only the status. A report reopened before it was ever sent carries its reopenings to its incident after the first send.
 
@@ -45,13 +45,21 @@ Set `FAULTLINE_ORIGIN` to your Hub's HTTPS origin in the Bug Reporter environmen
 
 FaultLine administrators can change the repository, disable intake, or replace the key. Changing the Odin identity requires a new source. Replacing a key requires reconnecting Bug Reporter.
 
+## Merge tracking
+
+A successful transfer records the incident link. Bug Reporter polls FaultLine for a qualifying merge. It checks the active source, report and incident identifiers, and the GitHub pull request URL. A merge confirms a code change. Verify deployment separately.
+
+**Automatic closure requires the [metadata endpoint and key](../operations.md#configuration-reference).** The service sends the report description, pull request details and available fix summary to that endpoint. It needs a valid customer-facing explanation before it can close the report automatically. The closure and notification queue entry commit together. The email includes the explanation and pull request link.
+
+An unavailable provider, missing configuration or invalid response leaves the report open for another attempt. The [resolution worker](../../backend/src/faultline-resolution.js) retries with delays up to one hour. Check the linked incident and service configuration before attempting another transfer. A member can still triage the report manually.
+
 ## Data and authorization
 
 The hub owns the project-to-repository mapping. Incoming reports cannot supply checkout paths, test commands, or a destination repository. No Device code, installer, or agent protocol changes are involved.
 
 The service key is scoped to a FaultLine tenant and Odin project. FaultLine stores its SHA-256 hash; Bug Reporter stores the key encrypted with its existing storage key. The browser receives the key only during setup. Requests use HTTPS and reject redirects. `FAULTLINE_ORIGIN` controls the permitted server, defaulting to `https://faultline.example.test`.
 
-The transfer includes description, priority, capture time, reporter metadata, page details, screenshots, annotations, logs, truncation notices, and every attachment as submitted. Attachments travel in `evidence.attachments` with file name, media type, size, SHA-256, and base64 contents. The Hub lists them under the report on the incident's Evidence tab. Reports created from the dashboard have no screenshot fields. Internal comments remain in Bug Reporter, except in a reopened report sent as a new incident. The hub stores the complete JSON evidence bundle as an authenticated incident artifact, subject to its configured detailed-record retention. This action creates an incident for triage; it does not directly start an investigation.
+The transfer includes description, priority, capture time, reporter metadata, page details, screenshots, annotations, logs, truncation notices, and the original submission attachments. Attachments travel in `evidence.attachments` with file name, media type, size, SHA-256, and base64 contents. The Hub lists them under the report on the incident's Evidence tab. Reports created from the dashboard have no screenshot fields. The first transfer omits internal comments. Sending a reopened report as a new incident includes them. The hub stores the complete JSON evidence bundle as an authenticated incident artifact, subject to its configured detailed-record retention. This action creates an incident for triage; it does not directly start an investigation.
 
 The hub retains the report-to-incident receipt so retries cannot create another occurrence.
 

@@ -82,7 +82,7 @@ Restart the reporting process without restarting Odin, then run `node tools/rest
 
 ## Report status notifications
 
-The companion now exposes project-scoped `report-updates/:notificationId` GET/POST routes. Bug Reporter supplies the original reporter identity, report link/title, Resolved or Closed status, and optional customer-facing comment. Odin resolves the current assigned member or stakeholder email, checks the registered reporting origin, and queues the fixed `bug-reporter-update-v1` template. It shares the durable delivery registry and existing mail worker with invitation mail while using a separate target namespace. The request cannot supply an email address or arbitrary template.
+The companion now exposes project-scoped `report-updates/:notificationId` GET/POST routes. For a status notification, Bug Reporter supplies the recipient identity, report link and title, Resolved or Closed status, and optional customer-facing comment. Odin resolves the current assigned member or stakeholder email, checks the registered reporting origin, and queues the fixed `bug-reporter-update-v1` template. It shares the durable delivery registry and existing mail worker with invitation mail while using a separate target namespace. The request cannot supply an email address or arbitrary template.
 
 The Odin mail worker needs the report update template for this endpoint.
 
@@ -103,11 +103,11 @@ The request hash, delivery registry, retries, and `GET` status route work as for
 
 ## Email replies
 
-Reporters can reply to receipts, status updates, and team updates. When `MAIL_REPLY_DOMAIN` is set and `BUG_REPORTER_EMAIL_REPLIES=true`, Odin gives each report email a Reply-To of `bugreport+<token>@<MAIL_REPLY_DOMAIN>`. The token is random and stored with the report, the reporter, and the recipient address from the `report-updates` request; a retry of the same notification reuses it. Sign-in key emails get no reply address.
+Reporters can reply to receipts, status updates and team updates. Each subscriber receives an individual copy of future status and team updates. They can reply while subscribed. The `reporterKind` and `reporterId` in a reply identify that email's recipient. Bug Reporter checks current participation before adding the reply. When `MAIL_REPLY_DOMAIN` is set and `BUG_REPORTER_EMAIL_REPLIES=true`, Odin gives each report email a Reply-To of `bugreport+<token>@<MAIL_REPLY_DOMAIN>`. The token is random and stored with the report, the recipient identity and the recipient address from the `report-updates` request; a retry of the same notification reuses it. Sign-in key emails get no reply address.
 
 Replies arrive through the existing SES, S3, and Lambda path, which routes them by address prefix. Odin accepts a reply only when all of these hold:
 
-- The token exists, and From matches the address the email went to, which is still the reporter's email in Odin.
+- The token exists, and From matches the address the email went to, which is still the recipient's email in Odin.
 - SES spam and virus checks pass, SPF or DKIM passes, and DMARC does not fail.
 - It is not an automatic reply, and its Message-ID is new.
 
