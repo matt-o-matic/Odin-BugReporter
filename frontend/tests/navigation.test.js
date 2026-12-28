@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readRoute, routeHref } from '../src/navigation.js';
+import { reportQuery } from '../src/api.js';
+test('shareable routes preserve multiple filters, report context and pagination', () => {
+  const search = '?projectId=p&status=New&status=Triaged&priority=High&priority=Urgent&assignee=unassigned&assignee=user%26one&offset=25&reportId=r&evidence=logs&search=x%26y';
+  const route = readRoute(search);
+  assert.deepEqual(readRoute(routeHref(route).slice(1)), route);
+  const api = new URLSearchParams(reportQuery(route.filters, route.offset));
+  assert.deepEqual(api.getAll('status'), ['New', 'Triaged']);
+  assert.deepEqual(api.getAll('assignee'), ['unassigned', 'user&one']);
+  assert.equal(api.get('search'), 'x&y');
+  assert.equal(api.get('offset'), '25');
+  assert.equal(readRoute('?offset=Infinity&view=unknown&status=wrong').offset, 0);
+  assert.equal(readRoute(routeHref(readRoute('?projectId=p&reportId=r&evidence=pages')).slice(1)).evidence, 'pages');
+  assert.equal(readRoute('?reportId=r&evidence=unknown').evidence, 'image');
+  assert.equal(readRoute(routeHref(readRoute('?projectId=p&reportId=r&comments=internal')).slice(1)).comments, 'internal');
+  assert.equal(readRoute('?reportId=r&comments=unknown').comments, 'public');
+  assert.equal(new URLSearchParams(routeHref(readRoute('?reportId=r')).split('?')[1]).has('comments'), false);
+  const legacy = readRoute('?reportId=r&evidence=comments');
+  assert.equal(legacy.evidence, 'image');
+  assert.equal(legacy.comments, 'internal');
+});
+test('email log routes preserve combined filters, column sorting and pagination', () => {
+  const route = readRoute('?projectId=p&view=emails&emailSearch=casey%40example.test&emailSort=recipient&emailDirection=ascending&emailType=collaborator-key&emailType=report-update&emailDelivery=queued&emailDelivery=failed&emailFrom=2026-09-01&emailTo=2026-09-20&emailOffset=50');
+  const restored = readRoute(routeHref(route).slice(1));
+  assert.equal(restored.projectId, 'p');
+  assert.equal(restored.view, 'emails');
+  assert.equal(restored.emailSearch, 'casey@example.test');
+  assert.equal(restored.emailSort, 'recipient');
+  assert.equal(restored.emailDirection, 'ascending');
+  assert.deepEqual(restored.emailType, ['collaborator-key', 'report-update']);
+  assert.deepEqual(restored.emailDelivery, ['queued', 'failed']);
+  assert.equal(restored.emailFrom, '2026-09-01');
+  assert.equal(restored.emailTo, '2026-09-20');
+  assert.equal(restored.emailOffset, 50);
+  const invalid = readRoute('?view=emails&emailSort=unknown&emailDirection=sideways&emailType=bad&emailDelivery=bad&emailOffset=-1');
+  assert.equal(invalid.emailSort, 'createdAt');
+  assert.deepEqual(invalid.emailType, []);
+  assert.deepEqual(invalid.emailDelivery, []);
+});
+test('report list sorting survives the route and reads older newest and oldest links', () => {
+  const route = readRoute('?projectId=p&sort=messages&direction=ascending&status=New');
+  assert.deepEqual([route.filters.sort, route.filters.direction], ['messages', 'ascending']);
+  assert.deepEqual(readRoute(routeHref(route).slice(1)).filters, route.filters);
+  const api = new URLSearchParams(reportQuery(route.filters));
+  assert.deepEqual([api.get('sort'), api.get('direction')], ['messages', 'ascending']);
+  assert.deepEqual([readRoute('?sort=oldest').filters.sort, readRoute('?sort=oldest').filters.direction], ['created', 'ascending']);
+  assert.deepEqual([readRoute('?sort=newest&direction=ascending').filters.sort, readRoute('?sort=newest&direction=ascending').filters.direction], ['created', 'descending']);
+  assert.deepEqual([readRoute('?sort=bogus').filters.sort, readRoute('?sort=bogus').filters.direction], ['created', 'descending']);
+  const plain = new URLSearchParams(routeHref(readRoute('?projectId=p')).split('?')[1]);
+  assert.equal(plain.has('sort') || plain.has('direction'), false, 'the default sort keeps links short');
+});
+test('the kind filter survives the route and sends one kind to the API', () => {
+  const route = readRoute('?projectId=p&kind=content&kind=unknown');
+  assert.deepEqual(route.filters.kind, ['content']);
+  assert.deepEqual(readRoute(routeHref(route).slice(1)).filters, route.filters);
+  assert.equal(new URLSearchParams(reportQuery(route.filters)).get('kind'), 'content');
+  // Both kinds, or neither, list every report.
+  for (const search of ['?kind=bug&kind=content', '']) assert.equal(new URLSearchParams(reportQuery(readRoute(search).filters)).has('kind'), false);
+});

@@ -1,0 +1,24 @@
+{
+  "name": "@bugreporter/widget",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Matthew Bradford",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright": "^1.63.0"
+  },
+  "dependencies": {
+    "@medv/finder": "^4.0.2",
+    "@tiptap/core": "^3.31.3",
+    "@tiptap/starter-kit": "^3.31.3",
+    "dompurify": "^3.4.17",
+    "idb-keyval": "^6.3.0",
+    "modern-screenshot": "^4.7.0"
+  }
+}

@@ -1,0 +1,58 @@
+import { createRequire } from 'node:module';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { createApp } from '../../backend/src/app.js';
+import { fixtureAdapter } from '../../backend/src/fixtures.js';
+const { chromium } = createRequire(new URL('../../widget/package.json', import.meta.url))('playwright');
+const origin = 'http://127.0.0.1:4328', directory = mkdtempSync(join(tmpdir(), 'reporter-resolution-'));
+const service = createApp({ directory, fixture: true, adapter: fixtureAdapter(), origin, frontendDirectory: resolve('frontend/dist'), mailer: { async send() {} } });
+const server = service.app.listen(4328, '127.0.0.1');
+await new Promise(r => server.once('listening', r));
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.request.post(origin + '/api/dev/login', { data: { identityId: 'member-a' } });
+  const session = await (await context.request.get(origin + '/api/session')).json();
+  const headers = { Origin: origin, 'X-CSRF-Token': session.csrfToken };
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9uoAAAAASUVORK5CYII=';
+  for (let i = 0; i < 1; i++) {
+    const created = await context.request.post(origin + '/api/projects/project-a/reports', { headers, data: { clientReportId: 'navigation-' + i, siteId: 'site-a', capturedAt: new Date().toISOString(), description: 'Synthetic navigation report ' + i, screenshot: png, originalScreenshot: png, annotations: [], logs: [], completeness: { bytes: 0, droppedEntries: 0, shortenedValues: 0 }, environment: { pageUrl: 'http://127.0.0.1:4322/test' } } });
+    assert.equal(created.status(), 201);
+    const { report } = await created.json();
+    const updated = await context.request.patch(origin + '/api/projects/project-a/reports/' + report.id, { headers, data: { version: 1, status: i === 27 ? 'Resolved' : i % 2 ? 'Triaged' : 'New', priority: i === 27 ? 'Low' : i % 2 ? 'Urgent' : 'High', assigneeId: i % 2 ? 'member-a' : null } });
+    assert.equal(updated.status(), 200);
+  }
+  const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(origin + '/?projectId=project-a');
+  await page.locator('.report-link').click();
+  await page.getByRole('button', {name:'Edit report',exact:true}).click();
+  await page.getByRole('combobox', {name:'Status',exact:true}).selectOption('Resolved');
+  await page.getByRole('button', {name:'Save changes',exact:true}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').fill('Customer message: fixed <b>import</b>.\nPlease test again.');
+  await dialog.getByRole('textbox').press('Escape');
+  assert.equal(await dialog.isVisible(), false);
+  await page.getByRole('button', {name:'Save changes',exact:true}).click();
+  assert.match(await dialog.getByRole('textbox').innerText(), /Customer message/);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await dialog.getByRole('button', {name:'Resolve and notify',exact:true}).click();
+  await page.getByText('Report updated. Reporter email queued.', {exact:true}).waitFor();
+  await page.getByText(/Customer message: fixed/).waitFor();
+  assert.equal(await page.locator('.public-comment b').count(), 0);
+  await service.resumeMail();
+  await page.getByRole('button', {name:'Refresh delivery',exact:true}).click();
+  await page.locator('.thread article.update').last().getByText('Email sent', {exact:true}).waitFor();
+  await page.reload(); await page.getByText(/Customer message: fixed/).waitFor();
+  await page.getByRole('button', {name:'Edit report',exact:true}).click();
+  await page.getByRole('combobox', {name:'Status',exact:true}).selectOption('Closed');
+  await page.getByRole('button', {name:'Save changes',exact:true}).click();
+  assert.equal((await dialog.getByRole('textbox').innerText()).trim(), '');
+  await dialog.getByRole('button', {name:'Close and notify',exact:true}).click();
+  await page.getByText('Report updated. Reporter email queued.', {exact:true}).waitFor();
+  assert.equal(await page.locator('.thread article.update').count(), 3);
+  assert.deepEqual(errors, []);
+  console.log('PASS: resolution prompt, Escape and draft preservation, portrait layout, public text escaping, delivery refresh, reload, and closing without a comment. Synthetic data and mail only.');
+} finally { await browser.close(); await new Promise(r => server.close(r)); service.close(); if (!directory.startsWith(join(tmpdir(), 'reporter-resolution-'))) throw Error('Unexpected test directory'); rmSync(directory, { recursive: true, force: true }); }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Northwind Cloud</title>
+<meta name="description" content="A page that renders and rewrites its own text, like a client-side framework.">
+<link rel="stylesheet" href="/site.css">
+<script defer src="/widget.js" data-project="project-a" data-site="site-a" data-version="2026.10.25-a"></script>
+<script defer src="/site.js"></script>
+</head>
+<body>
+<header class="site-header"><nav><a href="/">Home</a><a href="/changing/">Dashboard</a></nav></header>
+<main id="app">
+  <h1 id="once">Welcome back to Northwind</h1>
+  <p id="always">Your dashboard is ready</p>
+  <p class="bold">Teams that plan together <strong>ship on time</strong> more often.</p>
+  <p class="live">Monthly reports are now free</p>
+  <ul id="late"></ul>
+</main>
+<script>
+  // Scripted DOM changes, as a client-side framework would make them. ?rewrite=1 turns the rewriting on.
+  const params = new URLSearchParams(location.search);
+  addEventListener('load', () => {
+    // Late-rendered text, so matching has to keep looking after DOMContentLoaded.
+    setTimeout(() => { const li = document.createElement('li'); li.className = 'late-item'; li.textContent = 'Reports arrive every Monday'; document.querySelector('#late').append(li); }, 600);
+    if (!params.has('rewrite')) return;
+    // Re-render the heading once, back to its original text.
+    setTimeout(() => { document.querySelector('#once').textContent = 'Welcome back to Northwind'; }, 1500);
+    // Keep re-rendering the paragraph.
+    setInterval(() => { const p = document.querySelector('#always'); if (p.textContent !== 'Your dashboard is ready') p.textContent = 'Your dashboard is ready'; }, 300);
+  });
+</script>
+</body>
+</html>

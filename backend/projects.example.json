@@ -1,0 +1,12 @@
+[
+  {
+    "id": "website-project",
+    "name": "Example website",
+    "odinProjectId": "replace-with-odin-project-id",
+    "odinTenantId": "replace-with-odin-tenant-id",
+    "sites": [
+      { "id": "production", "origin": "https://www.example.test", "aliases": ["https://example.test"] },
+      { "id": "staging", "origin": "https://staging.example.test" }
+    ]
+  }
+]

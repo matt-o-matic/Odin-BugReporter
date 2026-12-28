@@ -1,0 +1,29 @@
+{
+  "name": "bugreporter-frontend",
+  "private": true,
+  "author": "Matthew Bradford",
+  "license": "Apache-2.0",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4321",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.31.4",
+    "@tiptap/extension-code": "^3.31.4",
+    "@tiptap/pm": "^3.31.4",
+    "@tiptap/starter-kit": "^3.31.4",
+    "@tiptap/vue-3": "^3.31.4",
+    "diff": "^9.0.0",
+    "dompurify": "^3.4.15",
+    "markdown-it": "^14.3.2",
+    "prosemirror-markdown": "^1.13.8",
+    "vue": "^3.5.30"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.5",
+    "vite": "^7.3.1"
+  }
+}

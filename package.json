@@ -1,0 +1,17 @@
+{
+  "name": "odin-bugreporter",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Matthew Bradford",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "bootstrap": "node tools/run.mjs install",
+    "build": "node tools/run.mjs build",
+    "test": "node tools/run.mjs test",
+    "start": "node backend/src/server.js",
+    "dev": "node tools/run.mjs dev",
+    "fixtures": "node tools/fixtures.mjs"
+  }
+}

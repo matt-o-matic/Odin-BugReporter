@@ -1,0 +1,42 @@
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(new URL('../widget/package.json', import.meta.url))('playwright');
+const channel = process.env.ACCEPT_BROWSER || 'chrome';
+const directory = `output/playwright/framework-${channel}`;
+await mkdir(directory, { recursive: true });
+const browser = await chromium.launch({ channel, headless: false, args: ['--auto-accept-this-tab-capture', '--auto-select-desktop-capture-source=Bug Reporter Vue Fixture'] });
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await context.newPage();
+let checks = 0;
+function check(value, label) { assert.ok(value, label); checks++; console.log(`PASS ${label}`); }
+try {
+  await context.request.post('http://127.0.0.1:4320/api/dev/login', { data: { identityId: 'member-a' } });
+  await page.goto('http://localhost:4323');
+  await page.getByRole('button', { name: 'Start bug reporting', exact: true }).click();
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Connect and enable', exact: true }).click();
+  const popup = await popupPromise;
+  await popup.getByRole('button', { name: 'Connect website', exact: true }).click();
+  await page.getByRole('button', { name: 'Bug reporting options', exact: true }).waitFor();
+  check(true, 'cross-site connection without third-party cookies');
+  await page.reload();
+  await page.getByRole('button', { name: 'Next shipment', exact: true }).click();
+  await page.getByLabel('Reference', { exact: true }).fill('UNSAVED-FRAMEWORK-STATE');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  check(await page.getByRole('heading', { name: 'Shipment 1025' }).isVisible(), 'Vue navigation and host interaction stay usable');
+  await page.evaluate(() => scrollTo(0, 150));
+  check(await page.evaluate(() => scrollY) > 0, 'scrolled capture fixture');
+  await page.getByRole('button', { name: 'Bug reporting options', exact: true }).click(); await page.getByRole('menuitem', { name: 'Report a bug', exact: true }).click();
+  await page.getByRole('textbox', { name: 'What went wrong?' }).fill(`Vue ${channel} save failed`);
+  await page.getByRole('button', { name: 'Review report' }).click();
+  const posted = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/reports'));
+  await page.getByRole('button', { name: 'Send report', exact: true }).click();
+  const payload = (await posted).postDataJSON();
+  await page.getByRole('dialog', { name: 'Report received', exact: true }).waitFor();
+  check(payload.siteId === 'site-framework' && payload.environment.pageUrl.includes('shipment=1025'), 'saved site and SPA URL');
+  check(payload.logs.some(entry => JSON.stringify(entry).includes('synthetic-unmasked-token')), 'real captured Vue error stays unredacted');
+  check(payload.logs.some(entry => JSON.stringify(entry).includes('fixture-startup')), 'early script captures Vue startup');
+  await writeFile(`${directory}/original.png`, Buffer.from(payload.originalScreenshot.split(',')[1], 'base64'));
+  await writeFile(`${directory}/result.json`, JSON.stringify({ channel, checks, capture: 'native getDisplayMedia; automated current-tab selection', api: 'actual HTTP and SQLite' }, null, 2));
+} finally { await browser.close(); }

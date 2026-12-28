@@ -1,0 +1,49 @@
+/* Synthetic marketing site modeled on the sample development site: fixed header, word-split headings, entrance reveals. */
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;font:17px/1.55 Georgia,"Times New Roman",serif;color:#1f2a24;background:#fbfaf6}
+a{color:#1d5c3e}
+img,iframe,canvas{max-width:100%}
+img{height:auto}
+.site-header{position:fixed;top:0;left:0;right:0;z-index:10;height:64px;display:flex;align-items:center;gap:1.5rem;padding:0 1.5rem;background:#123524;color:#f4f1e8;font-family:system-ui,sans-serif}
+.site-header a{color:#f4f1e8;text-decoration:none}
+.site-header nav{display:flex;gap:1rem;flex-wrap:wrap}
+.site-header .logo{display:flex;align-items:center}
+.header-note{margin:0 0 0 auto;font-size:.875rem;color:#cfe3d6}
+main{padding:88px 1.5rem 3rem;max-width:1040px;margin:0 auto}
+h1{font-size:2.6rem;line-height:1.15;margin:.5rem 0 1rem}
+h2{font-size:1.7rem;line-height:1.2;margin:2rem 0 .75rem}
+h3{font-size:1.2rem;margin:1rem 0 .5rem}
+.eyebrow{text-transform:uppercase;letter-spacing:.08em;font:600 1rem/1.4 system-ui,sans-serif;color:#2f6f4f}
+.lede{font-size:1.25rem;max-width:40rem}
+.hero{padding:2rem 0;min-height:420px}
+.cta,.signup button{font:600 1rem system-ui,sans-serif;padding:.75rem 1.25rem;border-radius:999px;border:0;background:#2f6f4f;color:#fff;cursor:pointer}
+.cta-result{font-family:system-ui,sans-serif;color:#2f6f4f;min-height:1.5em}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin:2rem 0}
+.feature{background:#fff;border:1px solid #d9e1d8;border-radius:12px;padding:1rem}
+.feature svg{display:block}
+.band{min-height:620px;padding:2rem 0;border-top:1px solid #e3e6dc}
+.band:nth-child(even){background:linear-gradient(#fbfaf6,#eef4ec)}
+.signup{display:flex;gap:.75rem;align-items:end;flex-wrap:wrap;margin:2rem 0;font-family:system-ui,sans-serif}
+.signup label{display:grid;gap:.25rem}
+.signup input{font:inherit;padding:.6rem;border:1px solid #9fb2a5;border-radius:6px;min-width:260px}
+iframe{border:1px solid #d9e1d8;border-radius:8px}
+.tablist{display:flex;gap:.5rem;margin:1rem 0;font-family:system-ui,sans-serif}
+.tablist button{font:inherit;padding:.5rem 1rem;border:1px solid #2f6f4f;background:#fff;color:#2f6f4f;border-radius:999px;cursor:pointer}
+.tablist button[aria-selected=true]{background:#2f6f4f;color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.plan{background:#fff;border:1px solid #d9e1d8;border-radius:12px;padding:1rem}
+.price{font:700 1.4rem system-ui,sans-serif;margin:.25rem 0}
+.faq .item{border-bottom:1px solid #d9e1d8}
+.faq h3{margin:0}
+.faq h3 button{all:unset;display:block;width:100%;padding:1rem 0;cursor:pointer;font:600 1.1rem system-ui,sans-serif}
+.faq .answer{padding:0 0 1rem}
+.faq .answer p{margin:0}
+@media(max-width:700px){.features,.plans{grid-template-columns:minmax(0,1fr)}.site-header{gap:.75rem;padding:0 .75rem}.header-note{display:none}h1{font-size:2rem}}
+footer{padding:2rem 1.5rem;background:#123524;color:#cfe3d6;font-family:system-ui,sans-serif}
+/* Motion: hidden until revealed, headings rise word by word. */
+.w{display:inline-block}
+.motion .reveal{transition:opacity .4s,transform .4s}
+.motion .reveal:not(.in){opacity:0;transform:translateY(18px)}
+.motion .wi{display:inline-block;animation:rise .5s both;animation-delay:calc(var(--w) * 60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(.4em)}to{opacity:1;transform:none}}

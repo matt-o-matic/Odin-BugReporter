@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bug Reporter Plain Fixture</title><link rel="stylesheet" href="/style.css">
+<script src="http://127.0.0.1:4320/widget.js" data-project="project-a" data-site="site-a" data-service="http://127.0.0.1:4320"></script>
+<script>console.info('fixture-startup', {page:'plain',diagnostic:'password=synthetic-do-not-redact',authorization:'Bearer synthetic-fixture-value'});setTimeout(()=>{throw new Error('Synthetic startup error for reporting validation')},100);</script>
+</head><body><header>NORTHLINE · static host fixture</header><main><h1>Your everyday, packed.</h1><p>Synthetic test data. This host has no application API.</p><div class="cart"><section><div class="product">Everyday pack · $84.00</div><div class="product">Field bottle · $28.00</div><label>Delivery note<input value="Leave at the side door" id="delivery-note"></label></section><aside class="summary"><h2>Order summary</h2><p>Subtotal $112.00</p><p>Shipping $6.00</p><p>Total $118.00</p><button class="checkout" id="checkout">Continue to checkout</button><p id="checkout-result" role="status"></p></aside></div><iframe src="http://localhost:4323/embedded" title="Cross-origin capture fixture"></iframe><div class="row"><button id="overflow">Emit 5,500 console records</button><button id="large">Emit 6 MiB value</button><button id="clear">Console clear</button></div><div class="below">Scroll-state marker · capture this region after scrolling.</div></main>
+<script>
+document.querySelector('#checkout').onclick=()=>{console.error('Synthetic checkout failure',{shippingId:undefined,diagnostic:'api_key=synthetic-visible-value'});document.querySelector('#checkout-result').textContent='Checkout did not respond.'};
+document.querySelector('#overflow').onclick=()=>{for(let i=0;i<5500;i++)console.debug('buffer-record',i)};
+document.querySelector('#large').onclick=()=>console.log('large-value','x'.repeat(6*1024*1024));
+document.querySelector('#clear').onclick=()=>console.clear();
+</script></body></html>

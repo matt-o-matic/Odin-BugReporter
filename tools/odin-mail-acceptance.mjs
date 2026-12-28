@@ -1,0 +1,35 @@
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(new URL('../widget/package.json',import.meta.url))('playwright');
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const context=await browser.newContext({storageState:'.local/odin-integration/internal-browser.json',viewport:{width:1440,height:1000}});
+const page=await context.newPage();
+const output='output/playwright/odin-mail'; await mkdir(output,{recursive:true});
+let checks=0; const check=(value,label)=>{assert.ok(value,label);checks++;console.log('PASS '+label);};
+const worker=async(fail=false)=>{const r=await fetch('http://127.0.0.1:4330/fixture/process-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fail})});assert.ok(r.ok);};
+const count=async()=> (await(await fetch('http://127.0.0.1:4330/fixture/mailbox')).json()).messages.length;
+try {
+ await page.goto('http://127.0.0.1:4331');
+ await page.getByRole('button',{name:'Collaborator access',exact:true}).click();
+ await page.getByRole('button',{name:'Email new key',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Email key',exact:true}).click();
+ await page.getByText('queued',{exact:true}).waitFor(); check(true,'dashboard shows queued before worker delivery');
+ await page.screenshot({path:output+'/queued-desktop.png'});
+ const before=await count();
+ for(let i=0;i<5;i++) await worker(true);
+ await page.getByRole('button',{name:'Refresh delivery',exact:true}).click();
+ await page.getByText('failed',{exact:true}).waitFor();check(true,'actual worker failure reaches dashboard');
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:output+'/failed-mobile.png'});
+ check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'portrait has no horizontal overflow');
+ await fetch('http://127.0.0.1:4330/fixture/reset-delivery-blocks',{method:'POST'});
+ await page.getByRole('button',{name:'Retry email',exact:true}).click();
+ await page.getByText('queued',{exact:true}).waitFor();check(true,'dashboard manual retry requeues failed delivery');
+ await worker();
+ await page.getByRole('button',{name:'Refresh delivery',exact:true}).click();
+ await page.getByText('sent',{exact:true}).waitFor();check(true,'dashboard shows sent only after worker success');
+ await worker();check(await count()===before+1,'retry produces one synthetic delivery');
+ await page.screenshot({path:output+'/sent-mobile.png'});
+ await writeFile(output+'/result.json',JSON.stringify({checks,externalMail:false,source:'actual Odin queue/worker and reporting API',viewports:['1440x1000','390x844']},null,2));
+}finally{await browser.close();}
